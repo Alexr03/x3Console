@@ -39,8 +39,8 @@ public static class Shot {
         SetWindowPos(w, IntPtr.Zero, 0, 0, Wide, High, 0x0010 | 0x0004 | 0x0002); // no activate, no z-order, no move: stays hidden
         string scratch = dir + "\\scratch.png"; // a click acts on what was last drawn, so each is followed by a picture
         Snap(w, dir + "\\console.png");
-        Click(w, 200, 15); Snap(w, scratch); Move(w, 200, 146); Snap(w, scratch); Move(w, 200, 146); Snap(w, dir + "\\mods.png");
-        Click(w, 560, 15); Snap(w, scratch); Move(w, 560, 177); Snap(w, dir + "\\settings.png");
+        Click(w, 150, 15); Snap(w, scratch); Move(w, 150, 146); Snap(w, scratch); Move(w, 150, 146); Snap(w, dir + "\\mods.png");
+        Click(w, 480, 15); Snap(w, scratch); Move(w, 480, 177); Snap(w, dir + "\\settings.png");
         Click(w, 900, 300); Snap(w, scratch);
         foreach (char c in "format {time} <{mod}> {text}") SendMessageW(w, 0x0102, (IntPtr)c, IntPtr.Zero);
         Snap(w, dir + "\\format.png");

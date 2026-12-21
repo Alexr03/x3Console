@@ -119,6 +119,7 @@ constexpr int kFormCount = static_cast<int>(std::size(kForms));
 std::wstring g_form = kForms[0].form, g_custom_form;
 int g_slide_value = 0; // where the dragged slider stands; its setting changes when it is let go
 RECT g_track[2]{};                // the sliders, as last drawn
+int g_focus = -1;                 // the bar's button the keys are on (Tab), or none
 int g_sliding = 0;                // 1 text size, 2 height: its slider is being dragged
 RAWINPUTDEVICE g_raw_was{};       // TrueKeys' own registration for the mouse, while we hold it
 bool g_raw_ours = false;
@@ -345,7 +346,7 @@ void cmd_help(const char*, void*)
         for (const Command& c : g_commands)
             out += "\x1b[94m" + c.name + "\x1b[0m " + (c.args.empty() ? "" : "\x1b[2m" + c.args + "\x1b[0m ") + " " + c.help + "\n";
     }
-    add(L"console", out + "\x1b[2mTab completes a command, F1 Game, F2 Mods, F3 level, F4 clear, F5 settings, Ctrl+Up/Down resize, Ctrl+Plus/Minus text size, PgUp/PgDn scroll, Home/End oldest/newest, Up/Down earlier commands, Ctrl+C copy, Ctrl+V paste, Esc close\x1b[0m");
+    add(L"console", out + "\x1b[2mTab completes a command or, with nothing typed, goes along the buttons, Ctrl+Up/Down resize, Ctrl+Plus/Minus text size, PgUp/PgDn scroll, Home/End oldest/newest, Up/Down earlier commands, Ctrl+C copy, Ctrl+V paste, Esc close\x1b[0m");
 }
 
 void cmd_clear(const char*, void*)
@@ -646,6 +647,7 @@ void show(bool open)
         g_open_ticks = 0;
         g_mouse_in = g_held = g_picked = false;
         g_sliding = 0;
+        g_focus = -1;
     }
     g_open = open;
     g_hover_kind = -1;
@@ -772,11 +774,11 @@ void paint(HDC screen, bool printing = false)
     // The bar's buttons: raised boxes that lighten under the cursor, each with its key dimmed on the right
     // and, for a menu, a small arrow. One that is down is filled; one with a filter set is in blue.
     // Returns its left edge.
-    auto hot = [](int kind, int item) { return g_hover_kind == kind && g_hover_item == item; };
+    auto hot = [](int kind, int item) { return (g_hover_kind == kind && g_hover_item == item) || (kind == 0 && g_focus == item); };
     int x = 4;
-    auto button = [&](const std::wstring& label, const wchar_t* key, bool down, bool lit, bool menu, int item) {
+    auto button = [&](const std::wstring& label, bool down, bool lit, bool menu, int item) {
         const int letters = static_cast<int>(label.size());
-        RECT r{x, 4, x + (letters + static_cast<int>(std::wcslen(key)) + (menu ? 5 : 3)) * cell.cx, bar - 4};
+        RECT r{x, 4, x + (letters + (menu ? 4 : 2)) * cell.cx, bar - 4};
         FillRect(dc, &r, down ? accent : hot(0, item) ? chip_hot : chip);
         RECT under{r.left, r.bottom - 2, r.right, r.bottom};
         if (hot(0, item) && !down)
@@ -794,18 +796,16 @@ void paint(HDC screen, bool printing = false)
             SelectObject(dc, brush);
             SelectObject(dc, pen);
         }
-        SetTextColor(dc, down ? black : kDim);
-        DrawTextW(dc, key, -1, &text, DT_SINGLELINE | DT_VCENTER | DT_RIGHT | DT_NOPREFIX);
         g_hits.push_back({0, item, r});
         x = r.right + 4;
         return r.left;
     };
-    const int game_x = button(L"Game", L"F1", g_menu == 1, false, true, 0);
+    const int game_x = button(L"Game", g_menu == 1, false, true, 0);
     const std::wstring some = g_hidden.empty() ? L"all" : std::to_wstring(std::count_if(mods.begin(), mods.end(), [](const std::wstring& m) { return !hidden(m); })) + L" of " + std::to_wstring(mods.size());
-    const int mods_x = button(L"Mods: " + (g_only.empty() ? some : g_only), L"F2", g_menu == 2, !g_only.empty() || !g_hidden.empty(), true, 1);
-    button(std::wstring(L"Level: ") + kLevels[g_level], L"F3", false, g_level > 0, false, 2);
-    button(L"Clear", L"F4", false, false, false, 3);
-    const int settings_x = button(L"Settings", L"F5", g_menu == 3, false, true, 4);
+    const int mods_x = button(L"Mods: " + (g_only.empty() ? some : g_only), g_menu == 2, !g_only.empty() || !g_hidden.empty(), true, 1);
+    button(std::wstring(L"Level: ") + kLevels[g_level], false, g_level > 0, false, 2);
+    button(L"Clear", false, false, false, 3);
+    const int settings_x = button(L"Settings", g_menu == 3, false, true, 4);
 
     // The name, top right: a blue block whose left side slants up from its bottom corner. A click opens its page.
     const std::wstring name = L"x3Console " TEXT(X3CONSOLE_VERSION);
@@ -1103,7 +1103,7 @@ void settings_item(int row, int by)
     }
 }
 
-// A button of the bar, by its key or a click: Game, Mods, Level, Clear, Settings.
+// A button of the bar, by a click or Tab and Enter: Game, Mods, Level, Clear, Settings.
 void bar_button(int item)
 {
     static constexpr int menus[] = {1, 2, 0, 0, 3};
@@ -1385,8 +1385,18 @@ LRESULT CALLBACK keys(int code, WPARAM w, LPARAM l)
     const bool ctrl = GetAsyncKeyState(VK_CONTROL) < 0 && GetAsyncKeyState(VK_MENU) >= 0; // Ctrl with Alt is AltGr, which types
     const bool picked = g_picked; // a selection lasts one key
     g_picked = false;
-    if (vk >= VK_F1 && vk <= VK_F5) {
-        bar_button(vk - VK_F1);
+    // Tab, with nothing typed, goes along the bar's buttons (Shift+Tab back); Enter presses the one it is on.
+    if (vk == VK_TAB && (g_input.empty() || g_focus >= 0)) {
+        g_menu = 0;
+        g_sub = false;
+        const bool back = GetAsyncKeyState(VK_SHIFT) < 0;
+        g_focus = g_focus < 0 ? (back ? 4 : 0) : (g_focus + (back ? 4 : 1)) % 5;
+    } else if (g_focus >= 0 && !g_menu && (vk == VK_LEFT || vk == VK_RIGHT)) {
+        g_focus = (g_focus + (vk == VK_LEFT ? 4 : 1)) % 5;
+    } else if (g_focus >= 0 && !g_menu && (vk == VK_RETURN || vk == VK_SPACE || vk == VK_DOWN)) {
+        bar_button(g_focus);
+    } else if (g_focus >= 0 && !g_menu && vk == VK_ESCAPE) {
+        g_focus = -1;
     } else if (ctrl && (vk == VK_OEM_PLUS || vk == VK_ADD || vk == VK_OEM_MINUS || vk == VK_SUBTRACT)) {
         set_font(g_font_size + (vk == VK_OEM_PLUS || vk == VK_ADD ? 1 : -1));
     } else if (ctrl && (vk == VK_UP || vk == VK_DOWN)) {
@@ -1394,7 +1404,7 @@ LRESULT CALLBACK keys(int code, WPARAM w, LPARAM l)
     } else if (g_menu) { // a menu has the keys while it is down
         menu_key(vk);
     } else
-        switch (vk) {
+        switch (g_focus = -1, vk) { // any other key is for the command line again
         case VK_ESCAPE: show(false); return 1;
         case VK_RETURN: PostMessageW(g_panel, kSubmit, 0, 0); return 1; // run outside the hook, which Windows drops if it is slow
         case VK_TAB: {

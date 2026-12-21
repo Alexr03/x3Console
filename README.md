@@ -26,8 +26,8 @@ folder. Reading them means leaving the game. x3Console puts them all in one plac
 - **Your own line format.** Five presets, or write your own and watch the lines follow as you type.
 - **Copy, save, open.** The lines that show go to the clipboard or a text file; a mod's log opens
   in your editor.
-- **Mouse or keys.** Every button has a key and can be clicked. The console draws its own cursor,
-  and the mouse and the keys stay out of the game while it is open.
+- **Mouse and keys.** The console draws its own cursor, and the mouse and the keys stay out of the
+  game while it is open.
 - **For mod authors.** One header gives your mod its own commands, coloured output, and buttons in
   its own menu in the console.
 
@@ -62,25 +62,26 @@ x3Console uses no addresses of the game, so it does not depend on the game's bui
 
 ## The console
 
-Along the top is a bar. Every button has a key and can be clicked.
+Along the top is a bar of buttons. Click one, or with nothing typed press Tab to go along them
+(Shift+Tab back, or Left and Right) and Enter to press the one you are on.
 
-| Button | Key | Does |
-| --- | --- | --- |
-| Game | F1 | Open the mods folder, open the game log, exit the game |
-| Mods | F2 | Show or hide each mod's lines; each mod's own menu is beside it |
-| Level | F3 | All lines, warnings and errors, or errors only |
-| Clear | F4 | Empties the console |
-| Settings | F5 | Text size, height, free the mouse, draw in the game, line format, time format |
-| x3Console (top right) | | Opens this page |
+| Button | Does |
+| --- | --- |
+| Game | Open the mods folder, open the game log, exit the game |
+| Mods | Show or hide each mod's lines; each mod's own menu is beside it |
+| Level | All lines, warnings and errors, or errors only |
+| Clear | Empties the console |
+| Settings | Text size, height, free the mouse, draw in the game, line format, time format |
+| x3Console (top right) | Opens this page |
 
-In a menu: Up and Down move, Enter presses, Right goes into a mod's menu, Left or Esc comes out.
+In an open menu the keys work too: Up and Down move, Enter presses, Right goes into a mod's menu, Left or Esc comes out.
 Left and Right move a slider.
 
 | Key | Does |
 | --- | --- |
 | F8 | Open or close (Esc also closes) |
 | Enter | Run the typed command |
-| Tab | Complete the command being typed |
+| Tab | Complete the command being typed; with nothing typed, go along the bar's buttons |
 | Up, Down | Earlier commands |
 | PgUp, PgDn, Home, End, mouse wheel | Scroll; oldest and newest |
 | Ctrl+Up, Ctrl+Down | Shorter, taller; or drag the bottom edge |
