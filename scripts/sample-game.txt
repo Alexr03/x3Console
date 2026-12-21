@@ -1,0 +1,9 @@
+[2m2026-12-21T20:14:02.118204Z[0m [32m INFO[0m [2mrunner::mods[0m[2m:[0m mod loaded mod_name=x3Console
+[2m2026-12-21T20:14:02.121877Z[0m [32m INFO[0m [2mrunner::mods[0m[2m:[0m mod loaded mod_name=x3GPS
+[2m2026-12-21T20:14:02.140913Z[0m [32m INFO[0m [2mrunner::mods[0m[2m:[0m mod loaded mod_name=x3Vice
+[2m2026-12-21T20:14:03.502661Z[0m [32m INFO[0m [2mrunner::display[0m[2m:[0m swap chain: presenting to a window width=2560 height=1440
+[2m2026-12-21T20:14:05.774120Z[0m [33m WARN[0m [2mrunner::audio[0m[2m:[0m output device changed, restarting the stream
+[2m2026-12-21T20:14:09.030455Z[0m [32m INFO[0m [2mrunner::title[0m[2m:[0m the title is at its main menu
+[2m2026-12-21T20:14:21.660382Z[0m [32m INFO[0m [2mrunner::host[0m[2m:[0m 60.0 fps, 16.6 ms a frame over the last 300 frames
+[2m2026-12-21T20:14:24.915007Z[0m [31mERROR[0m [2mrunner::saves[0m[2m:[0m could not back the save up: the folder is read-only
+[2m2026-12-21T20:14:26.660391Z[0m [32m INFO[0m [2mrunner::host[0m[2m:[0m 59.8 fps, 16.7 ms a frame over the last 300 frames

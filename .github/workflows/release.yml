@@ -1,0 +1,42 @@
+name: Release
+
+# Push a branch named release/<version> and this builds x3Console and publishes the
+# drag-and-drop zip as release v<version>, with that version's section of CHANGELOG.md as the
+# release's notes. Pushing to the branch again replaces the zip and the notes.
+on:
+  push:
+    branches: ['release/**']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version from the branch name, checked against CMakeLists.txt
+        run: |
+          $ver = $env:GITHUB_REF_NAME -replace '^release/', ''
+          if (-not (Select-String -Path CMakeLists.txt -Pattern "^project\(x3console VERSION $([regex]::Escape($ver)) " -Quiet)) {
+            throw "CMakeLists.txt's version is not $ver"
+          }
+          "VER=$ver" >> $env:GITHUB_ENV
+      - name: Release notes from CHANGELOG.md
+        run: |
+          $section = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## $([regex]::Escape($env:VER))[^\n]*\n(.*?)(?=^## |\z)")
+          if (-not $section.Groups[1].Value.Trim()) { throw "CHANGELOG.md has no section for $env:VER" }
+          $section.Groups[1].Value.Trim() | Set-Content notes.md -Encoding utf8
+      - run: ./scripts/package-release.ps1 -Version "v$env:VER"
+      - name: Publish
+        run: |
+          $zip = (Get-Item dist/*.zip).FullName
+          gh release view "v$env:VER" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "v$env:VER" $zip --clobber
+            gh release edit "v$env:VER" --notes-file notes.md
+          } else {
+            gh release create "v$env:VER" $zip --target $env:GITHUB_SHA --title "x3Console v$env:VER" --notes-file notes.md
+          }
