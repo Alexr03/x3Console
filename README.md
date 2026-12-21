@@ -107,8 +107,8 @@ While the console is open, these keys do not reach the game.
 | `press <mod> <button>` | Presses a button a mod added to its menu |
 | `mods`, `gamelog`, `quit` | Open the mods folder, open the game log, close the game |
 | `clear` | Empties the console |
-| `mouse on`, `mouse off` | Gives the mouse to the console while it is open, or leaves it with the game (the Free the mouse setting) |
-| `mouse` | Writes where the cursor is, and what holds or hides it, to `x3console.log` |
+| `mouse` | Turns Free the mouse over: the mouse is the console's while it is open, or stays with the game. `mouse on` and `mouse off` set it |
+| `mouse info` | Writes where the cursor is, and what holds or hides it, to `x3console.log` |
 
 ### Line formats
 
@@ -135,7 +135,7 @@ setting). You can edit it by hand; it is read when the game starts.
 | `height` | 45 | The console's height, in percent of the game's window. |
 | `font_size` | 16 | Text size, in pixels at a 1080-line window. |
 | `font` | JetBrains Mono NL | Any installed fixed-width font. The default is inside the DLL. |
-| `free_mouse` | 1 | 1 gives the mouse to the console while it is open. 0 leaves it with the game; the console is then worked by keys. To turn it back on without the mouse: Shift+Tab, Enter, Down, Down, Enter, or type `mouse on`. |
+| `free_mouse` | 1 | 1 gives the mouse to the console while it is open. 0 leaves it with the game; the console is then worked by keys. To turn it back on without the mouse: Shift+Tab, Enter, Down, Down, Enter, or type `mouse`. |
 | `line` | `[{mod}] {time} {level} {text}` | The line format. |
 | `time` | 1 | The time format: 0 whole, 1 `HH:MM:SS`, 2 none. |
 | `hidden` | | Mods whose lines are hidden, `name\|name`. The Mods menu writes it. |

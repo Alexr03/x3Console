@@ -595,19 +595,20 @@ std::string mouse_state()
 
 void settings_item(int row, int by);
 
-// "mouse on" or "mouse off" sets Free the mouse, so it can be put back with no mouse at all;
-// alone, it logs where the cursor is and what holds or hides it.
+// "mouse" turns Free the mouse over, and "mouse on" or "mouse off" sets it, so it can be put back with
+// no mouse at all; "mouse info" logs where the cursor is and what holds or hides it.
 void cmd_mouse(const char* args, void*)
 {
     std::string_view asked = args;
     asked = asked.substr(0, asked.find_last_not_of(' ') + 1);
-    const bool on = !_stricmp(std::string(asked).c_str(), "on");
-    if (on || !_stricmp(std::string(asked).c_str(), "off")) {
-        if (on != g_free_mouse)
-            settings_item(2, 1);
-        return;
-    }
-    log(mouse_state());
+    const std::string word(asked);
+    const bool on = !_stricmp(word.c_str(), "on"), off = !_stricmp(word.c_str(), "off");
+    if (!_stricmp(word.c_str(), "info"))
+        log(mouse_state());
+    else if (word.empty() || (on && !g_free_mouse) || (off && g_free_mouse))
+        settings_item(2, 1);
+    else if (!on && !off)
+        add(L"console", "\x1b[31mmouse takes on, off or info\x1b[0m");
 }
 
 // The runner holds the mouse for the camera and hides the cursor; its own unlock is F6, handled by the
@@ -1116,7 +1117,7 @@ void settings_item(int row, int by)
         free_mouse(true);
         take_raw_mouse(g_free_mouse); // off: the mouse stays the game's, and the menus are worked by the keys
         add(L"console", g_free_mouse ? "the mouse is the console's while it is open"
-                                     : "the mouse stays with the game; Enter on this row, or \x1b[94mmouse on\x1b[0m, gives it back");
+                                     : "the mouse stays with the game; Enter on this row, or \x1b[94mmouse\x1b[0m, gives it back");
     }
 }
 
@@ -1691,7 +1692,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, void*)
     x3console_register("quit", "", "closes the game", &cmd_quit, nullptr);
     x3console_register("format", "<preset-or-format>", "how a line is laid out; the lines follow as you type", &cmd_format, nullptr);
     x3console_register("press", "<mod> <button>", "presses a button a mod added to its menu", &cmd_press, nullptr);
-    x3console_register("mouse", "[on|off]", "on or off: gives the mouse to the console or leaves it with the game; alone, logs where the cursor is", &cmd_mouse, nullptr);
+    x3console_register("mouse", "[on|off|info]", "turns Free the mouse over, or on or off; info logs where the cursor is", &cmd_mouse, nullptr);
     add(L"console", "x3Console " X3CONSOLE_VERSION ": type \x1b[94mhelp\x1b[0m for the commands");
     if (const HANDLE thread = CreateThread(nullptr, 0, &console_thread, self, 0, nullptr))
         CloseHandle(thread);
