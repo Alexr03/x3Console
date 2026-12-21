@@ -593,7 +593,23 @@ std::string mouse_state()
     return out;
 }
 
-void cmd_mouse(const char*, void*) { log(mouse_state()); }
+void settings_item(int row, int by);
+
+// "mouse" turns Free the mouse over, and "mouse on" or "mouse off" sets it, so it can be put back with
+// no mouse at all; "mouse info" logs where the cursor is and what holds or hides it.
+void cmd_mouse(const char* args, void*)
+{
+    std::string_view asked = args;
+    asked = asked.substr(0, asked.find_last_not_of(' ') + 1);
+    const std::string word(asked);
+    const bool on = !_stricmp(word.c_str(), "on"), off = !_stricmp(word.c_str(), "off");
+    if (!_stricmp(word.c_str(), "info"))
+        log(mouse_state());
+    else if (word.empty() || (on && !g_free_mouse) || (off && g_free_mouse))
+        settings_item(2, 1);
+    else if (!on && !off)
+        add(L"console", "\x1b[31mmouse takes on, off or info\x1b[0m");
+}
 
 // The runner holds the mouse for the camera and hides the cursor; its own unlock is F6, handled by the
 // game's window. Ask for that when the console opens with the cursor held, and give it back on closing.
@@ -1100,6 +1116,8 @@ void settings_item(int row, int by)
         keep(L"free_mouse", g_free_mouse = !g_free_mouse);
         free_mouse(true);
         take_raw_mouse(g_free_mouse); // off: the mouse stays the game's, and the menus are worked by the keys
+        add(L"console", g_free_mouse ? "the mouse is the console's while it is open"
+                                     : "the mouse stays with the game; Enter on this row, or \x1b[94mmouse\x1b[0m, gives it back");
     }
 }
 
@@ -1231,6 +1249,7 @@ LRESULT CALLBACK panel_proc(HWND window, UINT message, WPARAM w, LPARAM l)
             SetCapture(window);
             slide(at);
         } else if (hit.kind == 2 && g_menu == 3) {
+            g_menu_row = hit.item; // the keys carry on from the row clicked: Enter on Free the mouse turns it back on
             settings_item(hit.item, 1);
         } else if (hit.kind == 2 && g_menu == 2) { // a mod: its lines show or hide
             g_menu_row = hit.item;
@@ -1365,8 +1384,34 @@ LRESULT CALLBACK panel_proc(HWND window, UINT message, WPARAM w, LPARAM l)
     return DefWindowProcW(window, message, w, l);
 }
 
+// Whether another program has taken this key, with the modifiers held now, as a system-wide hotkey
+// (ShareX's Ctrl+Shift+C, a recorder's, a voice chat's). Windows says so only by refusing it to us,
+// so it is asked for and, when given, handed straight back.
+bool someone_elses_hotkey(UINT vk)
+{
+    UINT mods = MOD_NOREPEAT;
+    if (GetAsyncKeyState(VK_CONTROL) < 0)
+        mods |= MOD_CONTROL;
+    if (GetAsyncKeyState(VK_MENU) < 0)
+        mods |= MOD_ALT;
+    if (GetAsyncKeyState(VK_SHIFT) < 0)
+        mods |= MOD_SHIFT;
+    if (GetAsyncKeyState(VK_LWIN) < 0 || GetAsyncKeyState(VK_RWIN) < 0)
+        mods |= MOD_WIN;
+    // Plain and Shift keys type; only combinations and the F-keys are worth asking about.
+    if (!(mods & (MOD_CONTROL | MOD_ALT | MOD_WIN)) && !(vk >= VK_F1 && vk <= VK_F24))
+        return false;
+    constexpr int kProbe = 0x3C3C;
+    if (RegisterHotKey(nullptr, kProbe, mods, vk)) {
+        UnregisterHotKey(nullptr, kProbe);
+        return false;
+    }
+    return GetLastError() == ERROR_HOTKEY_ALREADY_REGISTERED;
+}
+
 // Every key press of the system passes here while the game runs; only the game's own are looked at.
-// While the console is open the keys are kept from the game, so typing does not also drive.
+// While the console is open the keys are kept from the game, so typing does not also drive; but
+// not other programs' hotkeys, nor anything with a Windows key held.
 LRESULT CALLBACK keys(int code, WPARAM w, LPARAM l)
 {
     const auto& key = *reinterpret_cast<const KBDLLHOOKSTRUCT*>(l);
@@ -1380,7 +1425,7 @@ LRESULT CALLBACK keys(int code, WPARAM w, LPARAM l)
     // Let through: Alt combinations (Alt+Tab), the Windows keys, Print Screen, and the modifiers,
     // whose state type() reads and which a swallowed press would never set.
     if (!g_open || w != WM_KEYDOWN || vk == VK_LWIN || vk == VK_RWIN || vk == VK_SNAPSHOT || vk == VK_CAPITAL || (vk >= VK_SHIFT && vk <= VK_MENU) ||
-        (vk >= VK_LSHIFT && vk <= VK_RMENU))
+        (vk >= VK_LSHIFT && vk <= VK_RMENU) || GetAsyncKeyState(VK_LWIN) < 0 || GetAsyncKeyState(VK_RWIN) < 0 || someone_elses_hotkey(vk))
         return CallNextHookEx(nullptr, code, w, l);
     const bool ctrl = GetAsyncKeyState(VK_CONTROL) < 0 && GetAsyncKeyState(VK_MENU) >= 0; // Ctrl with Alt is AltGr, which types
     const bool picked = g_picked; // a selection lasts one key
@@ -1647,7 +1692,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, void*)
     x3console_register("quit", "", "closes the game", &cmd_quit, nullptr);
     x3console_register("format", "<preset-or-format>", "how a line is laid out; the lines follow as you type", &cmd_format, nullptr);
     x3console_register("press", "<mod> <button>", "presses a button a mod added to its menu", &cmd_press, nullptr);
-    x3console_register("mouse", "", "logs where the cursor is and what holds or hides it", &cmd_mouse, nullptr);
+    x3console_register("mouse", "[on|off|info]", "turns Free the mouse over, or on or off; info logs where the cursor is", &cmd_mouse, nullptr);
     add(L"console", "x3Console " X3CONSOLE_VERSION ": type \x1b[94mhelp\x1b[0m for the commands");
     if (const HANDLE thread = CreateThread(nullptr, 0, &console_thread, self, 0, nullptr))
         CloseHandle(thread);
