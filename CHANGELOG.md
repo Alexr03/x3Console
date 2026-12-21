@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- Other programs' hotkeys work while the console is open: ShareX's Ctrl+Shift+C and the like, and
+  anything with a Windows key held. Before, the console swallowed them along with the typing.
+- Free the mouse can no longer lock you out: `mouse on` and `mouse off` set it from the command line,
+  turning it off says how to turn it back on, and after a click on it Enter turns it back.
+
 ## 0.1.0
 
 The first version.

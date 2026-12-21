@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(x3console VERSION 0.1.0 LANGUAGES CXX RC)
+project(x3console VERSION 0.1.1 LANGUAGES CXX RC)
 
 add_library(x3console SHARED x3console.cpp frame.cpp x3console.rc)
 target_compile_features(x3console PRIVATE cxx_std_20)
