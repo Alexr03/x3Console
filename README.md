@@ -144,7 +144,7 @@ setting). You can edit it by hand; it is read when the game starts.
 
 ## For mod authors
 
-Copy [`x3console.h`](x3console.h) into your mod. There is nothing to link, and every call does
+Copy [`x3console.h`](include/x3console.h) into your mod. There is nothing to link, and every call does
 nothing when x3Console is not installed.
 
 ```c
